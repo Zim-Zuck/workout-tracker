@@ -296,6 +296,7 @@ export default function SettingsScreen({ settings, updateSettings, workout, auth
 
       <Section title="About">
         <Row label="App"><span className="text-label text-ink font-semibold">Kun Workouts</span></Row>
+        <Row label="Kun Fuel"><a href="./fuel/" className="text-label font-semibold text-ink-secondary min-h-tap inline-flex items-center">Open nutrition tracker</a></Row>
         <Row label="App version"><span className="text-label font-regular text-ink-tertiary">1.0.0</span></Row>
         <Row label="Data schema"><span className="text-label font-regular text-ink-tertiary">v{SCHEMA_VERSION}</span></Row>
         {storage?.usage != null && (

@@ -39,8 +39,12 @@ const APP_SHELL = [
 
 // Offline fallback document for a navigation: Kun Fuel's page for anything
 // under /fuel/, Kun Workouts' page for everything else.
-const FUEL_SCOPE = new URL('./fuel/', self.location).pathname;
-const shellFor = (url) => (url.pathname.startsWith(FUEL_SCOPE) ? './fuel/index.html' : './index.html');
+// Resolved lazily against the worker's own URL, so loading the worker never
+// depends on anything but install/activate/fetch being called.
+const shellFor = (url) => {
+  const fuelScope = new URL('./fuel/', self.location.href || self.location.origin + '/').pathname;
+  return url.pathname.startsWith(fuelScope) ? './fuel/index.html' : './index.html';
+};
 
 // The placeholder survives in dev (public/sw.js is never registered in dev), and
 // would survive a build run without the inject step. Filter it out rather than

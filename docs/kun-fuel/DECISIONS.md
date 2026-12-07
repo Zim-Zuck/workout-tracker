@@ -33,3 +33,28 @@
 - Settings: the design has a Units section (kg/lb, cm/ft). The brief bans imperial units, so that section is replaced by "Today layout" (Ring / Numeral).
 - Setup: the design says "Step 1 of 2". There is one step, so the label is omitted.
 - Accent: Lagoon only. Dusk is not built.
+
+## Judgement calls during the build
+- **Hero state overlap.** "Eaten ≥ 90% with nothing planned" satisfies both the on-track and the approaching rules. Approaching wins, as the more specific of the two.
+- **Adaptive maintenance start point.** A 7-day trend lags less when its window is only partly filled. The start trend is therefore taken at the first weigh-in whose 7-day window is fully covered by earlier data (falling back to the first point), so both ends lag equally. With this rule the brief's sanity case (2,300 kcal, −0.5 kg/week, 28 days) comes out at 2,850.
+- **Catch-up** uses the 3 most recent complete days on or before today. It suggests aiming for (target − cut) on each of the next three days, with the cut capped at 5% and never below the floor. It is shown only in the current week on Week, never alters any target, and "Got it" hides it for the session.
+- **Weekly deficit** is computed against the current maintenance estimate (adaptive when there is enough data, otherwise the formula).
+- **Formula TDEE** for maintenance uses the latest weigh-in, falling back to the setup weight. Targets themselves are only recalculated when Setup is saved.
+- **Recents** score each distinct food or saved meal as a sum over its uses of 0.5^(age in days / 10), so recency and frequency both count. With fewer than 6 recents, the list is padded with favourites and then other foods A–Z. Custom entries are not in Recents.
+- **Search:** case- and accent-insensitive; every query word must appear, with a space-insensitive fallback ("grilledchick"). Prefix and word-start matches rank higher, and recents get a boost.
+- **Saved meals log as ONE entry** (named after the meal, with a kcal/protein snapshot), matching the design's single "Usual dinner" row. Tapping a food in a meal's detail changes its serving for that logging only; the pencil edits the saved meal itself.
+- **Serving presets:** saved meal items carry an optional `presetId`. Entries carry `unitLabel` (the preset name) so a servings change can relabel them ("1.5 plate").
+- **Snack-flagged foods** always log to Snacks. Custom entries get a meal picker ("to Dinner") next to the Custom entry label, defaulting to the time-of-day slot.
+- **Logging confirms with an Undo toast** ("Protein shake · 200 kcal"). Undoing a just-logged entry removes it outright; deletes of older records are soft, with a 5-second Undo, and are purged after that or on the next start.
+- **Toast position:** at the top while a sheet is open or on screens without the tab bar, so it never covers a sheet's controls.
+- **Future days:** planning only ("Eat now" disabled, no Mark day complete). Past days are fully editable. The FAB reads "Plan" on future days.
+- **Validation ranges:** height 120–230 cm, weight 35–250 kg, age 13–90, goal below current weight, food kcal 0–5,000, protein 0–300 g, weigh-in 30–300 kg.
+- **Settings target editing:** the daily target can be edited directly but not below the floor. "Edit setup" recalculates everything.
+- **Stale-backup banner** (Settings only): shown when the last export, or setup if there has never been one, is more than 7 days old.
+- **Persistent storage** is requested on first run. Headless Chromium reports `persisted() === false` (browsers grant it heuristically), so the request is made but its result is not relied on.
+- **Training-day adapter:** if `lift-db` doesn't exist, opening it would create an empty v1 database, and Kun Workouts' own v1 migration would then be skipped. The adapter therefore checks `indexedDB.databases()` first, and also aborts in `onupgradeneeded` as a second guard. Tested with fake-indexeddb; also verified in a real browser that `lift-db` is byte-identical before and after using Fuel.
+- **Workouts' Settings row:** one row in its About section, "Kun Fuel · Open nutrition tracker", a plain link to `./fuel/`. A one-line change.
+- **Service worker:** `public/sw.js` gained Fuel's shell files in `APP_SHELL` and a navigation fallback (`fuel/index.html` under `/fuel/`). The fallback scope is resolved lazily, because the existing SW test loads the worker with a minimal fake `self.location`.
+- **Lint and typecheck:** the repo has neither, and the user said to do what is easiest with good results, so none were added. "Typecheck/lint" in the checklist is covered by a clean production build (which fails on syntax and import errors) plus the tests.
+- **Today with no lift-db:** the Training/Rest chip is hidden. Future days only show it when they are training days.
+- **Fonts:** Fuel reuses Kun Workouts' self-hosted Inter Tight files (`/fonts/`). No CDN.

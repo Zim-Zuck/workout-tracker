@@ -241,3 +241,4 @@ button.kf-row:active, .kf-row--tap:active { background: var(--c-glass-pressed); 
 .kf-grid2 > *, .kf-grid3 > * { min-width: 0; }
 .kf-input input { width: 100%; }
 .kf-weekday, .kf-calday, .kf-tab, .kf-link, .kf-btn, .kf-btn2, .kf-icon, .kf-plus, .kf-back { text-decoration: none; }
+input[type='search']::-webkit-search-cancel-button, input[type='search']::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
