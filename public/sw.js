@@ -29,8 +29,18 @@ const APP_SHELL = [
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
   // Precached rather than cached-on-first-use: a typeface fetched lazily is a
   // typeface the first offline launch does not have.
-  './fonts/inter-tight-latin.woff2', './fonts/inter-tight-latin-ext.woff2'
+  './fonts/inter-tight-latin.woff2', './fonts/inter-tight-latin-ext.woff2',
+  // Kun Fuel: a second app served from /fuel/ on the same origin. Its JS/CSS
+  // chunks are in dist/assets, so BUILD_ASSETS already covers them; only its
+  // page, manifest and icons need listing here.
+  './fuel/', './fuel/index.html', './fuel/manifest.webmanifest',
+  './fuel/icon.svg', './fuel/icon-192.png', './fuel/icon-512.png'
 ];
+
+// Offline fallback document for a navigation: Kun Fuel's page for anything
+// under /fuel/, Kun Workouts' page for everything else.
+const FUEL_SCOPE = new URL('./fuel/', self.location).pathname;
+const shellFor = (url) => (url.pathname.startsWith(FUEL_SCOPE) ? './fuel/index.html' : './index.html');
 
 // The placeholder survives in dev (public/sw.js is never registered in dev), and
 // would survive a build run without the inject step. Filter it out rather than
@@ -90,7 +100,7 @@ self.addEventListener('fetch', (e) => {
         const copy = r.clone();
         caches.open(VERSION).then((c) => c.put(req, copy));
         return r;
-      }).catch(async () => (await fromCache(req)) || (await fromCache('./index.html')) || Response.error())
+      }).catch(async () => (await fromCache(req)) || (await fromCache(shellFor(url))) || Response.error())
     );
     return;
   }

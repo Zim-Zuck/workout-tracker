@@ -84,6 +84,7 @@ function showToast(message, undo) {
 }
 export const dismissToast = () => set({ toast: null });
 export const notify = (message) => showToast(message, null);
+export const notifyUndo = (message, undo) => showToast(message, undo);
 
 /** Soft delete with Undo; hard delete once the Undo window closes. */
 async function softDelete(storeName, id, message) {
@@ -126,6 +127,13 @@ export async function updateEntry(id, patch) {
   if (rec) await putRecords('entries', [{ ...rec, ...patch }]);
 }
 export const deleteEntry = (id) => softDelete('entries', id, 'Entry removed');
+
+/** Hard-remove entries that were just created (Undo right after logging). */
+export async function removeEntriesNow(ids) {
+  const set1 = new Set(ids);
+  setData({ entries: state.data.entries.filter((e) => !set1.has(e.id)) });
+  await write(ids.map((id) => ({ store: 'entries', del: id })));
+}
 
 // ---------- Days ----------
 
