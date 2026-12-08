@@ -1,0 +1,27 @@
+/* Kun Workouts — colour tokens. Ambient Glass: warm maroon→black ground, translucent white glass, four single-meaning accents. */
+:root{
+  /* Page */
+  --c-gradient-0:#5A1230;--c-gradient-1:#2A0A18;--c-gradient-2:#0A0507;
+  --c-bg:#0A0507;--c-surface:#1B0A12;--c-surface-raised:#2A0F1B;
+  /* Ink (contrast on #2A0A18: 15.9 / 11.3 / 6.4) */
+  --c-ink:#F6EEF0;--c-ink-secondary:#D9C7CD;--c-ink-tertiary:#A6959A;
+  /* Glass — two depths only: card, inset */
+  --c-glass:rgba(255,255,255,.09);--c-glass-border:rgba(255,255,255,.16);
+  --c-glass-inset:rgba(255,255,255,.055);--c-glass-inset-border:rgba(255,255,255,.08);
+  --c-glass-pressed:rgba(255,255,255,.14);--c-hairline:rgba(255,255,255,.10);
+  /* Primary action: the one white pill */
+  --c-primary:#FFFFFF;--c-on-primary:#1A0610;--c-primary-pressed:#E8DDE1;
+  /* Accents — each owns exactly one meaning */
+  --c-done:#4ADE80;--c-done-soft:rgba(74,222,128,.14);--c-done-border:rgba(74,222,128,.42);
+  --c-pr:#FFC46B;--c-pr-soft:rgba(255,196,107,.12);--c-pr-border:rgba(255,196,107,.34);
+  --c-danger:#FF8A8A;--c-danger-soft:rgba(255,138,138,.12);--c-danger-border:rgba(255,138,138,.34);
+  /* Chart ink + focus */
+  --c-data:rgba(246,238,240,.28);--c-data-strong:rgba(246,238,240,.70);--c-focus:rgba(246,238,240,.85);
+
+  /* Semantic aliases */
+  --fg-1:var(--c-ink);--fg-2:var(--c-ink-secondary);--fg-3:var(--c-ink-tertiary);
+  --surface-page:var(--c-bg);--surface-card:var(--c-glass);--surface-inset:var(--c-glass-inset);--surface-solid:var(--c-surface-raised);
+  --border-card:var(--c-glass-border);--border-inset:var(--c-glass-inset-border);--border-divider:var(--c-hairline);
+  --action-bg:var(--c-primary);--action-fg:var(--c-on-primary);
+  --status-done:var(--c-done);--status-pr:var(--c-pr);--status-danger:var(--c-danger);
+}

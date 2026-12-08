@@ -1,0 +1,11 @@
+/* Spacing (8pt grid), radii, elevation, blur, motion, layout. */
+:root{
+  --space-xxs:2px;--space-xs:4px;--space-sm:8px;--space-md:12px;--space-base:16px;--space-lg:20px;--space-xl:24px;
+  --space-xxl:32px;--space-3xl:40px;--space-4xl:48px;--space-5xl:56px;--space-6xl:64px;
+  --radius-device:48px;--radius-hero:28px;--radius-card:24px;--radius-pill:22px;--radius-tile:20px;--radius-row:16px;--radius-control:12px;--radius-full:9999px;
+  --shadow-hero:0 24px 48px -24px rgba(0,0,0,.75);--shadow-card:0 12px 24px -16px rgba(0,0,0,.6);--shadow-pill:0 8px 20px -12px rgba(0,0,0,.7);--shadow-sheet:0 -16px 48px -20px rgba(0,0,0,.8);--shadow-none:none;
+  --blur-glass:blur(24px) saturate(140%);/* @kind other */--blur-chrome:blur(18px) saturate(130%);/* @kind other */
+  --motion-fast:150ms;/* @kind other */--motion-base:200ms;/* @kind other */--motion-slow:250ms;/* @kind other */--motion-ease:cubic-bezier(.2,.8,.2,1);/* @kind other */
+  --layout-max-width:512px;--layout-header:44px;--layout-tab-bar:64px;--layout-resume-pill:56px;--layout-tap-min:44px;--layout-gutter:16px;
+  --set-grid:28px minmax(0,1fr) minmax(0,1fr) 44px 44px;/* @kind other */
+}
