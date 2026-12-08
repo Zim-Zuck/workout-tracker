@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import { saveSettings } from '../store.js';
 import { NumField, Seg, ToggleRow, Icon, num } from '../ui.jsx';
 import * as C from '../lib/constants.js';
@@ -8,13 +8,59 @@ import { go } from '../App.jsx';
 const LIMITS = { height: [120, 230], weight: [35, 250], age: [13, 90] };
 const inRange = (v, [a, b]) => v != null && v >= a && v <= b;
 
-function Slider({ label, value, min, max, step, onChange, display, left, right, warn }) {
+const RATE_GUIDE = {
+  intro: 'How fast you want the scale to move. Faster means a bigger daily deficit (about 1,100 kcal per kg a week, split over 7 days).',
+  rows: [
+    ['0.25 to 0.4', 'Gentle', 'About 275 to 450 kcal under maintenance. Easiest to stick to and best for keeping muscle. Good if you are already lean or training hard.'],
+    ['0.5', 'Steady', 'About 550 kcal under. The usual sweet spot for most people with a fair amount to lose.'],
+    ['0.6 and up', 'Fast', 'About 650+ kcal under. Hunger, low energy and muscle loss rise. Best for short stretches or higher body weights.']
+  ],
+  tip: 'Not sure? Start at 0.5 and adjust after 2 to 3 weeks based on how you feel and what the scale does. A good rule is no more than 1% of your body weight per week.'
+};
+const PROTEIN_GUIDE = {
+  intro: 'Daily protein per kg of body weight. It helps you keep muscle and feel full while eating less.',
+  rows: [
+    ['1.6', 'Minimum', 'Enough to protect muscle for most people. Pick this if high protein is hard to eat or you train lightly.'],
+    ['2.0', 'Recommended', 'A solid default when losing weight and lifting. Works for almost everyone.'],
+    ['2.2 to 2.4', 'High', 'For lean people, bigger deficits or very hard training, when muscle is most at risk. Higher costs more calories and food volume.']
+  ],
+  tip: 'Not sure? Leave it at 2.0. Going above 2.4 adds little benefit.'
+};
+
+function InfoGuide({ title, guide }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <>
+      <button type="button" className="kf-icon" style={{ width: 32, height: 32, marginLeft: 2 }} aria-expanded={open} aria-controls={id} aria-label={`${open ? 'Hide' : 'Show'} guide: ${title}`} onClick={() => setOpen((o) => !o)}>
+        <Icon n="info" s={18} w={open ? 2.4 : 1.8} style={open ? { color: 'var(--acc)' } : undefined} />
+      </button>
+      {open && (
+        <div id={id} className="kf-glass" role="region" aria-label={`${title} guide`} style={{ flexBasis: '100%', order: 5, borderRadius: 16, padding: 14, margin: '6px 0 4px' }}>
+          <p className="kf-label t2" style={{ margin: 0 }}>{guide.intro}</p>
+          <div style={{ display: 'grid', gap: 10, marginTop: 10 }}>
+            {guide.rows.map(([v, name, text]) => (
+              <div key={v}>
+                <div style={{ fontSize: 14, fontWeight: 600 }}>{v} <span className="t2" style={{ fontWeight: 500 }}>· {name}</span></div>
+                <div className="kf-label t2" style={{ marginTop: 2 }}>{text}</div>
+              </div>
+            ))}
+          </div>
+          <p className="kf-label t3" style={{ margin: '10px 0 0' }}>{guide.tip}</p>
+        </div>
+      )}
+    </>
+  );
+}
+
+function Slider({ label, value, min, max, step, onChange, display, left, right, warn, guide }) {
   const p = ((value - min) / (max - min)) * 100;
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center' }}>
         <span className="kf-label t2" id={`l-${label}`}>{label}</span>
-        <span className="kf-strong" style={{ fontSize: 19, color: warn ? 'var(--over)' : undefined }}>{display}</span>
+        {guide && <InfoGuide title={label} guide={guide} />}
+        <span className="kf-strong" style={{ fontSize: 19, marginLeft: 'auto', color: warn ? 'var(--over)' : undefined }}>{display}</span>
       </div>
       <input className="kf-range" type="range" min={min} max={max} step={step} value={value} aria-labelledby={`l-${label}`} aria-valuetext={display}
         style={{ '--p': `${p}%`, '--rc': warn ? 'var(--over)' : 'var(--acc)' }} onChange={(e) => onChange(Number(e.target.value))} />
@@ -97,7 +143,7 @@ export default function Setup({ data, firstRun }) {
       <NumField label="Goal weight" unit="kg" value={f.goal} onChange={up('goal')} error={(tried || f.goal !== '') && errs.goal} />
 
       <Slider label="Rate of loss" value={rate} min={C.RATE_MIN} max={t ? t.maxRate : C.RATE_MAX_ABS} step={C.RATE_STEP} onChange={up('rate')}
-        display={`${rate.toFixed(2)} kg / week`} left="0.25 gentle" right={`${(t ? t.maxRate : C.RATE_MAX_ABS).toFixed(2)} fastest allowed`} warn={t?.belowFloor} />
+        display={`${rate.toFixed(2)} kg / week`} left="0.25 gentle" right={`${(t ? t.maxRate : C.RATE_MAX_ABS).toFixed(2)} fastest allowed`} warn={t?.belowFloor} guide={RATE_GUIDE} />
 
       {t?.belowFloor && (
         <div className="kf-callout kf-callout--over" role="alert" style={{ display: 'flex', gap: 10 }}>
@@ -114,7 +160,7 @@ export default function Setup({ data, firstRun }) {
       )}
 
       <Slider label="Protein per kg" value={f.perKg} min={C.PROTEIN_PER_KG_MIN} max={C.PROTEIN_PER_KG_MAX} step={C.PROTEIN_PER_KG_STEP} onChange={(v) => up('perKg')(Math.round(v * 10) / 10)}
-        display={`${f.perKg.toFixed(1)} g/kg`} left="1.6" right="2.4" />
+        display={`${f.perKg.toFixed(1)} g/kg`} left="1.6" right="2.4" guide={PROTEIN_GUIDE} />
 
       <div className="kf-glass" style={{ borderRadius: 20, overflow: 'hidden' }}>
         <ToggleRow on={f.trainOn} onChange={up('trainOn')} title="Different target on training days" sub="Training days come from Kun Workouts" />
