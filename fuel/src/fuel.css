@@ -124,7 +124,7 @@ button.kf-row:active, .kf-row--tap:active { background: var(--c-glass-pressed); 
 .kf-hscroll::-webkit-scrollbar { display: none; }
 
 .kf-seg { display: flex; gap: 4px; padding: 4px; border-radius: 9999px; background: var(--c-glass-inset); border: 1px solid var(--c-glass-inset-border); }
-.kf-seg > button { flex: 1; min-height: 36px; padding: 0 6px; border-radius: 9999px; font-size: 15px; font-weight: 600; color: var(--c-ink-secondary); white-space: nowrap; border: 1px solid transparent; }
+.kf-seg > button { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; padding: 0 6px; border-radius: 9999px; font-size: 15px; font-weight: 600; color: var(--c-ink-secondary); white-space: nowrap; border: 1px solid transparent; }
 .kf-seg > button[aria-pressed='true'], .kf-seg > button[aria-selected='true'] { background: var(--acc-soft); border-color: var(--acc-bd); color: var(--acc); }
 .kf-seg > button:disabled { opacity: .45; }
 .kf-seg--tall > button { min-height: 44px; }
@@ -209,7 +209,7 @@ button.kf-row:active, .kf-row--tap:active { background: var(--c-glass-pressed); 
 .kf-ring svg { display: block; transform: rotate(-90deg); }
 .kf-ring circle { transition: stroke-dasharray .4s var(--ease), stroke-dashoffset .4s var(--ease); }
 .kf-ring-c { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.kf-display { font-size: 56px; line-height: 1; letter-spacing: -.035em; font-weight: 600; }
+.kf-display { font-size: 44px; line-height: 1; letter-spacing: -.035em; font-weight: 600; }
 .kf-numeral { font-size: 112px; line-height: .95; letter-spacing: -.05em; font-weight: 600; }
 .kf-stats3 { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; }
 .kf-stats3 .v { font-size: 19px; font-weight: 600; margin-top: 4px; }

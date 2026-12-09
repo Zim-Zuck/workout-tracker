@@ -14,12 +14,15 @@ function DayHeader({ dayKey, todayKey, training }) {
   const isTrain = training.available && training.days.has(dayKey);
   return (
     <header className="kf-dayhead">
+      <div style={{ minWidth: 0 }}>
+      <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-.03em', marginBottom: 10 }}>Kun Fuel</div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
         <div>
           <div className="kf-micro">{isToday ? weekdayName(dayKey) : dayKey < todayKey ? `${weekdayName(dayKey)} · past` : `${weekdayName(dayKey)} · planning`}</div>
           <h1 style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-.02em', margin: '2px 0 0' }}>{dayMonth(dayKey)}</h1>
         </div>
         {training.available && (dayKey <= todayKey || isTrain) && <Chip tone="neutral" icon={isTrain ? 'dumbbell' : 'moon'} style={{ marginLeft: 4 }}>{isTrain ? 'Training day' : 'Rest day'}</Chip>}
+      </div>
       </div>
       <div style={{ display: 'flex', alignItems: 'center' }}>
         {!isToday && <a href="#/" className="kf-link kf-link--acc" style={{ padding: '0 8px' }}>Today</a>}
@@ -64,7 +67,7 @@ function RingHero({ f, state, empty }) {
             <div className="kf-display" style={{ display: 'flex', alignItems: 'center', gap: 2, color: over ? 'var(--over)' : undefined }}>
               {over && <Icon n="up" s={30} w={2.6} />}{fmt(Math.abs(f.left))}
             </div>
-            <div className="kf-label t2" style={{ marginTop: 6 }}>{over ? 'kcal over' : empty ? 'kcal · nothing eaten yet' : 'kcal left'}</div>
+            <div className="kf-label t2" style={{ marginTop: 6 }}>{over ? 'kcal over' : empty ? 'kcal · none eaten yet' : 'kcal left'}</div>
           </div>
         </div>
         <div className="kf-stats3" style={{ margin: '18px 0 14px' }}>
