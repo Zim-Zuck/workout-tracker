@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon, Sheet, Seg, Stepper, num } from '../ui.jsx';
 import { foodEntry, mealEntry, customEntry, logWithUndo, yesterdaysLunch, lastSnack, copyEntry } from '../actions.js';
 import { rankRecents, searchItems, servingValues, mealTotals, mealSlotForTime, fmt, fmtG, fmtServings, normalize } from '../lib/calc.js';
@@ -15,6 +15,17 @@ function Highlight({ text, query }) {
 export function ResultRow({ item, expanded, onToggle, onLog, query }) {
   const [servings, setServings] = useState(1);
   const [presetId, setPresetId] = useState(item.food?.presets[0].id);
+  const [added, setAdded] = useState(false);
+  const addedTimer = useRef(0);
+  useEffect(() => () => clearTimeout(addedTimer.current), []);
+  // Log, then flash a checkmark (and a light haptic where supported) on the + button.
+  const logItem = async (...args) => {
+    await onLog(item, ...args);
+    navigator.vibrate?.(10);
+    setAdded(true);
+    clearTimeout(addedTimer.current);
+    addedTimer.current = setTimeout(() => setAdded(false), 1200);
+  };
   const isMeal = !!item.meal;
   const base = isMeal ? item.totals : servingValues(item.food, presetId, 1);
   const preset = item.food?.presets.find((p) => p.id === presetId);
@@ -42,7 +53,7 @@ export function ResultRow({ item, expanded, onToggle, onLog, query }) {
         )}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 }}>
           <Stepper value={servings} onChange={setServings} step={SERVING_STEP} min={SERVING_MIN} unit={unit} format={fmtServings} />
-          <button type="button" className="kf-btn" style={{ height: 52, padding: '0 22px' }} onClick={() => onLog(item, servings, presetId)}><Icon n="plus" s={20} w={2.4} />Add</button>
+          <button type="button" className="kf-btn" style={{ height: 52, padding: '0 22px' }} onClick={() => logItem(servings, presetId)}><Icon n={added ? 'check' : 'plus'} s={20} w={2.4} />{added ? 'Added' : 'Add'}</button>
         </div>
       </div>
     );
@@ -56,7 +67,7 @@ export function ResultRow({ item, expanded, onToggle, onLog, query }) {
         </span>
         <span className="kf-row-sub" style={{ display: 'block' }}>{sub}</span>
       </button>
-      <button type="button" className="kf-plus" aria-label={`Log ${item.name}`} onClick={() => onLog(item, 1, presetId)}><Icon n="plus" s={22} w={2.4} /></button>
+      <button type="button" className={`kf-plus${added ? ' kf-plus--done' : ''}`} aria-label={added ? `${item.name} added` : `Log ${item.name}`} onClick={() => logItem(1, presetId)}><Icon n={added ? 'check' : 'plus'} s={22} w={2.4} /></button>
     </div>
   );
 }
@@ -71,6 +82,9 @@ export default function QuickAdd({ data, model, dayKey, todayKey, slot, onClose 
   const [customSlot, setCustomSlot] = useState(slot || mealSlotForTime(new Date()));
   const [customErr, setCustomErr] = useState('');
   const kcalRef = useRef(null);
+  const sheet = useRef(null);
+  const [loggedIds, setLoggedIds] = useState([]);
+  const [customAdded, setCustomAdded] = useState(false);
 
   const foods = data.foods.filter((f) => !f.deletedAt);
   const foodsById = useMemo(() => new Map(data.foods.map((f) => [f.id, f])), [data.foods]);
@@ -99,21 +113,34 @@ export default function QuickAdd({ data, model, dayKey, todayKey, slot, onClose 
   const lunch = yesterdaysLunch(data.entries, dayKey);
   const snack = lastSnack(data.entries);
 
+  // Entries logged from this sheet that still exist, so Undo lowers the count.
+  const live = new Set(data.entries.filter((e) => !e.deletedAt).map((e) => e.id));
+  const added = loggedIds.filter((id) => live.has(id)).length;
+  const logAndCount = async (list, label) => {
+    const recs = await logWithUndo(list, label);
+    setLoggedIds((ids) => [...ids, ...recs.map((r) => r.id)]);
+  };
+  // Stays open so several items can go into one meal; the + button confirms, Undo is on the toast.
   const log = async (item, servings, presetId) => {
-    if (item.meal) await logWithUndo([mealEntry(item.meal, foodsById, ctx)], item.name);
-    else await logWithUndo([foodEntry(item.food, presetId, servings, ctx)], item.name);
+    if (item.meal) await logAndCount([mealEntry(item.meal, foodsById, ctx)], item.name);
+    else await logAndCount([foodEntry(item.food, presetId, servings, ctx)], item.name);
     setOpen(null);
   };
   const addCustom = async () => {
     const k = num(custom.kcal);
     if (k == null || k <= 0) { setCustomErr('Enter calories.'); kcalRef.current?.focus(); return; }
     if (k > 5000) { setCustomErr('That is more than 5,000 kcal. Check the number.'); return; }
-    await logWithUndo([customEntry({ name: custom.name, kcal: k, protein: num(custom.protein) || 0 }, { ...ctx, slot: customSlot })], custom.name.trim() || 'Custom entry');
-    setCustom({ name: '', kcal: '', protein: '' }); setCustomErr('');
+    if (customAdded) return;
+    setCustomAdded(true);
+    await logAndCount([customEntry({ name: custom.name, kcal: k, protein: num(custom.protein) || 0 }, { ...ctx, slot: customSlot })], custom.name.trim() || 'Custom entry');
+    setCustomErr('');
+    navigator.vibrate?.(10);
+    // A custom entry is a deliberate one-off: show the checkmark, then leave.
+    setTimeout(() => sheet.current?.close(), 350);
   };
 
   return (
-    <Sheet open onClose={onClose} title={isFuture ? 'Plan food' : 'Log food'} tall
+    <Sheet ref={sheet} open onClose={onClose} title={isFuture ? 'Plan food' : 'Log food'} tall
       footer={
         <div className="kf-stack" style={{ gap: 10 }}>
           <Seg label="When" options={[['eaten', 'Eat now'], ['planned', 'Plan for later']]} value={mode} onChange={setMode} disabled={{ eaten: isFuture }} />
@@ -130,9 +157,10 @@ export default function QuickAdd({ data, model, dayKey, todayKey, slot, onClose 
             <div className="kf-input" style={{ flex: 2.2, minWidth: 0 }}><input aria-label="Custom entry name" placeholder="Name" value={custom.name} maxLength={60} enterKeyHint="next" onChange={(e) => setCustom({ ...custom, name: e.target.value })} /></div>
             <div className="kf-input" style={{ flex: 1, minWidth: 0, padding: '0 10px' }}><input ref={kcalRef} aria-label="Custom entry calories" placeholder="kcal" inputMode="numeric" value={custom.kcal} onFocus={(e) => e.target.select()} onChange={(e) => { setCustomErr(''); setCustom({ ...custom, kcal: e.target.value.replace(/[^0-9]/g, '') }); }} /></div>
             <div className="kf-input" style={{ flex: 0.8, minWidth: 0, padding: '0 10px' }}><input aria-label="Custom entry protein grams" placeholder="g" inputMode="decimal" value={custom.protein} onFocus={(e) => e.target.select()} onChange={(e) => setCustom({ ...custom, protein: e.target.value.replace(',', '.').replace(/[^0-9.]/g, '') })} /></div>
-            <button type="submit" className="kf-plus kf-plus--white" style={{ width: 48, height: 48 }} aria-label="Add custom entry"><Icon n="plus" s={22} w={2.6} /></button>
+            <button type="submit" className="kf-plus kf-plus--white" style={{ width: 48, height: 48 }} aria-label={customAdded ? 'Custom entry added' : 'Add custom entry'}><Icon n={customAdded ? 'check' : 'plus'} s={22} w={2.6} /></button>
           </form>
           {customErr && <div className="kf-err" role="alert" style={{ marginTop: 0 }}><Icon n="alert" s={14} w={2} />{customErr}</div>}
+          <button type="button" className="kf-btn kf-btn--block" onClick={() => sheet.current?.close()}>{added ? `Done · ${added} added` : 'Done'}</button>
         </div>
       }>
       <div className="kf-stack">
@@ -145,10 +173,10 @@ export default function QuickAdd({ data, model, dayKey, todayKey, slot, onClose 
 
         {!q.trim() && <>
           <div className="kf-hscroll">
-            <button type="button" className="kf-fchip" disabled={!lunch.length} onClick={async () => { await logWithUndo(lunch.map((e) => copyEntry(e, { ...ctx, slot: 'lunch' })), 'Repeated yesterday’s lunch'); onClose(); }}>
+            <button type="button" className="kf-fchip" disabled={!lunch.length} onClick={async () => { await logWithUndo(lunch.map((e) => copyEntry(e, { ...ctx, slot: 'lunch' })), 'Repeated yesterday’s lunch'); sheet.current?.close(); }}>
               <Icon n="repeat" s={17} w={2} />{lunch.length ? 'Repeat yesterday’s lunch' : 'No lunch logged yesterday'}
             </button>
-            <button type="button" className="kf-fchip" disabled={!snack} onClick={async () => { await logWithUndo([copyEntry(snack, { ...ctx, slot: 'snacks' })], snack.name); onClose(); }}>
+            <button type="button" className="kf-fchip" disabled={!snack} onClick={async () => { await logWithUndo([copyEntry(snack, { ...ctx, slot: 'snacks' })], snack.name); sheet.current?.close(); }}>
               <Icon n="repeat" s={17} w={2} />{snack ? 'Repeat last snack' : 'No snacks logged yet'}
             </button>
           </div>

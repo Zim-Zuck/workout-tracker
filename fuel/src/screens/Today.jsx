@@ -14,19 +14,17 @@ function DayHeader({ dayKey, todayKey, training, isFuture, onLog }) {
   const isTrain = training.available && training.days.has(dayKey);
   return (
     <header className="kf-dayhead">
-      <div style={{ minWidth: 0 }}>
-      <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-.03em', marginBottom: 10 }}>Kun Fuel</div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
-        <div>
-          <div className="kf-micro">{isToday ? weekdayName(dayKey) : dayKey < todayKey ? `${weekdayName(dayKey)} · past` : `${weekdayName(dayKey)} · planning`}</div>
-          <h1 style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-.02em', margin: '2px 0 0' }}>{dayMonth(dayKey)}</h1>
+      <div className="kf-dayhead-id">
+        <div className="kf-dayhead-title">Kun Fuel</div>
+        <div className="kf-dayhead-sub">
+          <span className="kf-micro">{isToday ? weekdayName(dayKey) : dayKey < todayKey ? `${weekdayName(dayKey)} · past` : `${weekdayName(dayKey)} · planning`}</span>
+          <h1 className="kf-dayhead-date">{dayMonth(dayKey)}</h1>
+          {training.available && (dayKey <= todayKey || isTrain) && <Chip tone="neutral" icon={isTrain ? 'dumbbell' : 'moon'}>{isTrain ? 'Training day' : 'Rest day'}</Chip>}
         </div>
-        {training.available && (dayKey <= todayKey || isTrain) && <Chip tone="neutral" icon={isTrain ? 'dumbbell' : 'moon'} style={{ marginLeft: 4 }}>{isTrain ? 'Training day' : 'Rest day'}</Chip>}
       </div>
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+      <div className="kf-dayhead-ctl">
         <button type="button" className="kf-logbtn" onClick={onLog} aria-label={isFuture ? 'Plan food' : 'Log food'}><Icon n="plus" s={18} w={2.6} />{isFuture ? 'Plan' : 'Log'}</button>
-        {!isToday && <a href="#/" className="kf-link kf-link--acc" style={{ padding: '0 8px' }}>Today</a>}
+        {!isToday && <a href="#/" className="kf-link kf-link--acc">Today</a>}
         <a href="#/settings" className="kf-icon" aria-label="Settings"><Icon n="sliders" s={22} /></a>
       </div>
     </header>

@@ -1,5 +1,5 @@
 // Kun Fuel UI primitives. Icon paths are taken from the Kun Fuel design files.
-import React, { useEffect, useId, useRef } from 'react';
+import React, { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useRef } from 'react';
 
 const P = (...d) => d.map((x, i) => <path key={i} d={x} />);
 const ICONS = {
@@ -188,17 +188,58 @@ export function ToggleRow({ on, onChange, title, sub, icon, iconOn, height = 60 
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
 
-export function Sheet({ open, onClose, title, children, footer, tall, labelHidden = true }) {
-  const ref = useRef(null);
+const CLOSE_MS = 250;           // enter, exit and spring-back all share this
+const DISMISS_FRACTION = 0.25;  // dragged past this share of the height: dismiss
+const DISMISS_VELOCITY = 0.5;   // px/ms: a flick down dismisses at any distance
+const DRAG_SLOP = 6;            // px before a touch is read as a drag or a scroll
+
+// Several sheets can stack; the page unlocks only when the last one closes.
+let scrollLocks = 0;
+let scrollBefore = '';
+function lockScroll() {
+  if (scrollLocks++ === 0) { scrollBefore = document.body.style.overflow; document.body.style.overflow = 'hidden'; }
+}
+function unlockScroll() {
+  if (--scrollLocks === 0) document.body.style.overflow = scrollBefore;
+}
+
+/** Bottom sheet. Closes by Escape, backdrop tap, swipe down (handle, header
+ *  area, or the list when it is scrolled to the top) or `ref.current.close()`.
+ *  Every route plays the exit animation, then calls `onClose`. */
+export const Sheet = forwardRef(function Sheet({ open, onClose, title, children, footer, tall, labelHidden = true }, handle) {
+  const sheetRef = useRef(null);
+  const scrimRef = useRef(null);
+  const closing = useRef(false);
+  const closeTimer = useRef(0);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const titleId = useId();
+
+  const close = useCallback(() => {
+    const el = sheetRef.current, scrim = scrimRef.current;
+    if (!el || closing.current) return;
+    closing.current = true;
+    // Drop the keyboard first so the layout is settled before the sheet slides away.
+    const a = document.activeElement;
+    if (a && el.contains(a) && a.matches('input, select, textarea')) a.blur();
+    el.style.transition = `transform ${CLOSE_MS}ms ease-out`;
+    scrim.style.transition = `opacity ${CLOSE_MS}ms ease-out`;
+    el.style.transform = 'translate3d(0, 100%, 0)';
+    scrim.style.opacity = '0';
+    closeTimer.current = setTimeout(() => onCloseRef.current(), CLOSE_MS);
+  }, []);
+  useImperativeHandle(handle, () => ({ close }), [close]);
+
+  // Focus, Escape, focus trap, scroll lock.
   useEffect(() => {
     if (!open) return;
+    closing.current = false;
     const prev = document.activeElement;
-    const el = ref.current;
+    const el = sheetRef.current;
     const first = el?.querySelector('[autofocus]') || el?.querySelector(FOCUSABLE);
     first?.focus({ preventScroll: true });
     const onKey = (e) => {
-      if (e.key === 'Escape') { e.stopPropagation(); onClose(); return; }
+      if (e.key === 'Escape') { e.stopPropagation(); close(); return; }
       if (e.key !== 'Tab' || !el) return;
       const f = [...el.querySelectorAll(FOCUSABLE)].filter((x) => x.offsetParent !== null);
       if (!f.length) return;
@@ -206,15 +247,86 @@ export function Sheet({ open, onClose, title, children, footer, tall, labelHidde
       else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
     };
     document.addEventListener('keydown', onKey);
-    const ov = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = ov; prev?.focus?.({ preventScroll: true }); };
-  }, [open]);
+    lockScroll();
+    return () => {
+      clearTimeout(closeTimer.current);
+      document.removeEventListener('keydown', onKey);
+      unlockScroll();
+      prev?.focus?.({ preventScroll: true });
+    };
+  }, [open, close]);
+
+  // Swipe down to dismiss. Touch drives the whole sheet; a mouse drags the handle only.
+  useEffect(() => {
+    if (!open) return;
+    const el = sheetRef.current, scrim = scrimRef.current;
+    let g = null;
+    const begin = (x, y, target) => {
+      if (closing.current || target.closest('input[type="range"]')) return;
+      const body = target.closest('.kf-sheet-body');
+      g = { x, y, y0: y, dy: 0, mode: 'pending', atTop: !body || body.scrollTop <= 0, samples: [] };
+    };
+    const move = (x, y, e) => {
+      if (!g || g.mode === 'ignore') return;
+      if (g.mode === 'pending') {
+        const dx = x - g.x, dy = y - g.y;
+        if (Math.abs(dx) < DRAG_SLOP && Math.abs(dy) < DRAG_SLOP) return;
+        // Only a mostly-vertical pull down, from the top of the list, moves the sheet.
+        g.mode = g.atTop && dy > 0 && Math.abs(dy) > Math.abs(dx) ? 'drag' : 'ignore';
+        if (g.mode === 'ignore') return;
+        g.y0 = y;
+        el.style.transition = 'none';
+        scrim.style.transition = 'none';
+      }
+      if (e.cancelable) e.preventDefault();
+      const now = performance.now();
+      g.dy = Math.max(0, y - g.y0);
+      g.samples.push({ y, t: now });
+      while (g.samples.length > 1 && now - g.samples[0].t > 100) g.samples.shift();
+      el.style.transform = `translate3d(0, ${g.dy}px, 0)`;
+      scrim.style.opacity = String(1 - Math.min(1, g.dy / el.offsetHeight));
+    };
+    const end = () => {
+      const d = g; g = null;
+      if (!d || d.mode !== 'drag') return;
+      const [a, z] = [d.samples[0], d.samples[d.samples.length - 1]];
+      const v = z && a && z.t > a.t ? (z.y - a.y) / (z.t - a.t) : 0;
+      if (d.dy > el.offsetHeight * DISMISS_FRACTION || v > DISMISS_VELOCITY) { close(); return; }
+      el.style.transition = `transform ${CLOSE_MS}ms ease-out`;
+      scrim.style.transition = `opacity ${CLOSE_MS}ms ease-out`;
+      el.style.transform = '';
+      scrim.style.opacity = '';
+    };
+    const onTouchStart = (e) => { const t = e.touches[0]; if (e.touches.length === 1) begin(t.clientX, t.clientY, e.target); else g = null; };
+    const onTouchMove = (e) => { const t = e.touches[0]; move(t.clientX, t.clientY, e); };
+    const onPointerDown = (e) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0 || !e.target.closest('.kf-grab')) return;
+      e.preventDefault();
+      begin(e.clientX, e.clientY, e.target);
+      const onMove = (m) => move(m.clientX, m.clientY, m);
+      const onUp = () => { window.removeEventListener('pointermove', onMove); end(); };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp, { once: true });
+    };
+    el.addEventListener('touchstart', onTouchStart, { passive: true });
+    el.addEventListener('touchmove', onTouchMove, { passive: false });
+    el.addEventListener('touchend', end);
+    el.addEventListener('touchcancel', end);
+    el.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      el.removeEventListener('touchstart', onTouchStart);
+      el.removeEventListener('touchmove', onTouchMove);
+      el.removeEventListener('touchend', end);
+      el.removeEventListener('touchcancel', end);
+      el.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [open, close]);
+
   if (!open) return null;
   return (
     <>
-      <div className="kf-scrim" onClick={onClose} />
-      <div ref={ref} className={`kf-sheet${tall ? ' kf-sheet--tall' : ''}`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div ref={scrimRef} className="kf-scrim" onClick={close} aria-hidden="true" />
+      <div ref={sheetRef} className={`kf-sheet${tall ? ' kf-sheet--tall' : ''}`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div className="kf-grab" />
         <h2 id={titleId} className={labelHidden ? 'kf-sr' : 'kf-h'} style={labelHidden ? undefined : { padding: '4px 16px 0' }}>{title}</h2>
         <div className="kf-sheet-body">{children}</div>
@@ -222,7 +334,7 @@ export function Sheet({ open, onClose, title, children, footer, tall, labelHidde
       </div>
     </>
   );
-}
+});
 
 // ---------- Misc ----------
 
