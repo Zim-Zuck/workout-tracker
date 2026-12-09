@@ -56,6 +56,8 @@ a { color: inherit; }
 .kf-tab[aria-current='page'] { color: var(--acc); }
 
 .kf-fab { position: fixed; z-index: 21; right: max(16px, calc(50vw - 256px + 16px)); bottom: calc(var(--tab-h) + var(--safe-b) + 24px); height: 56px; min-width: 112px; padding: 0 26px 0 18px; border-radius: 9999px; background: var(--c-primary); color: var(--c-on-primary); display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; font-size: 17px; box-shadow: 0 12px 28px -10px rgba(0,0,0,.8); }
+.kf-logbtn { height: 40px; padding: 0 16px 0 12px; border-radius: 9999px; background: var(--c-primary); color: var(--c-on-primary); display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 16px; }
+.kf-logbtn:active { background: var(--c-primary-pressed); }
 .kf-fab:active { background: var(--c-primary-pressed); }
 
 /* ---------- Type ---------- */

@@ -9,7 +9,7 @@ import EntrySheet from './EntrySheet.jsx';
 
 const sum = (xs, k) => xs.reduce((a, e) => a + e[k], 0);
 
-function DayHeader({ dayKey, todayKey, training }) {
+function DayHeader({ dayKey, todayKey, training, isFuture, onLog }) {
   const isToday = dayKey === todayKey;
   const isTrain = training.available && training.days.has(dayKey);
   return (
@@ -24,7 +24,8 @@ function DayHeader({ dayKey, todayKey, training }) {
         {training.available && (dayKey <= todayKey || isTrain) && <Chip tone="neutral" icon={isTrain ? 'dumbbell' : 'moon'} style={{ marginLeft: 4 }}>{isTrain ? 'Training day' : 'Rest day'}</Chip>}
       </div>
       </div>
-      <div style={{ display: 'flex', alignItems: 'center' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+        <button type="button" className="kf-logbtn" onClick={onLog} aria-label={isFuture ? 'Plan food' : 'Log food'}><Icon n="plus" s={18} w={2.6} />{isFuture ? 'Plan' : 'Log'}</button>
         {!isToday && <a href="#/" className="kf-link kf-link--acc" style={{ padding: '0 8px' }}>Today</a>}
         <a href="#/settings" className="kf-icon" aria-label="Settings"><Icon n="sliders" s={22} /></a>
       </div>
@@ -259,7 +260,7 @@ export default function Today({ data, model, todayKey, dayKey, training, setShee
 
   return (
     <div className="kf-stack">
-      <DayHeader dayKey={dayKey} todayKey={todayKey} training={training} />
+      <DayHeader dayKey={dayKey} todayKey={todayKey} training={training} isFuture={isFuture} onLog={() => setQuick({})} />
       {s.todayLayout === 'numeral'
         ? <NumeralHero f={f} state={state} entries={entries} empty={empty && !isFuture} />
         : <RingHero f={f} state={state} empty={empty && !isFuture} />}
@@ -307,7 +308,6 @@ export default function Today({ data, model, todayKey, dayKey, training, setShee
         </div>
       )}
 
-      <button type="button" className="kf-fab" onClick={() => setQuick({})} aria-label={isFuture ? 'Plan food' : 'Log food'}><Icon n="plus" s={22} w={2.6} />{isFuture ? 'Plan' : 'Log'}</button>
 
       {quick && <QuickAdd data={data} model={model} dayKey={dayKey} todayKey={todayKey} slot={quick.slot} onClose={() => setQuick(null)} />}
       {openEntry && <EntrySheet entry={data.entries.find((e) => e.id === openEntry.id) || openEntry} isFuture={isFuture} onClose={() => setOpenEntry(null)} />}
